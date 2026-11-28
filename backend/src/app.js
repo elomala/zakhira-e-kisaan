@@ -11,7 +11,7 @@ app.get('/api/health', (req, res) => res.json({ ok: true }));
 // i have commented these so that i can run the server and test. as i keep adding files ill keep uncommenting
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api', require('./routes/lots'));
-// app.use('/api', require('./routes/readings'));
+app.use('/api', require('./routes/readings'));
 // app.use('/api', require('./routes/billing'));
 // app.use('/api', require('./routes/gatepass'));
 // app.use('/api', require('./routes/reports'));
