@@ -1,0 +1,24 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+app.get('/api/health', (req, res) => res.json({ ok: true }));
+
+// Uncomment each line as you create its route file in Steps 5-10:
+// app.use('/api/auth', require('./routes/auth'));
+// app.use('/api', require('./routes/lots'));
+// app.use('/api', require('./routes/readings'));
+// app.use('/api', require('./routes/billing'));
+// app.use('/api', require('./routes/gatepass'));
+// app.use('/api', require('./routes/reports'));
+
+app.use((err, req, res, next) => {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+});
+
+module.exports = app;
