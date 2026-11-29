@@ -14,7 +14,7 @@ app.use('/api', require('./routes/lots'));
 app.use('/api', require('./routes/readings'));
 app.use('/api', require('./routes/billing'));
 app.use('/api', require('./routes/gatepass'));
-// app.use('/api', require('./routes/reports'));
+app.use('/api', require('./routes/reports'));
 
 app.use((err, req, res, next) => {
     console.error(err);
