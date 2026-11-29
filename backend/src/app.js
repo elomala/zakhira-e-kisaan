@@ -12,8 +12,8 @@ app.get('/api/health', (req, res) => res.json({ ok: true }));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api', require('./routes/lots'));
 app.use('/api', require('./routes/readings'));
-// app.use('/api', require('./routes/billing'));
-// app.use('/api', require('./routes/gatepass'));
+app.use('/api', require('./routes/billing'));
+app.use('/api', require('./routes/gatepass'));
 // app.use('/api', require('./routes/reports'));
 
 app.use((err, req, res, next) => {
