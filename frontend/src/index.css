@@ -1,0 +1,17 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-urdu: "Noto Nastaliq Urdu", serif;
+
+  --color-brand-700: #1e6b45;
+  --color-brand-800: #17573a;
+  --color-brand-900: #124a30;
+  --color-cream: #faf6ee;
+  --color-gold: #e0a030;
+}
+
+body {
+  font-family: var(--font-sans);
+}
