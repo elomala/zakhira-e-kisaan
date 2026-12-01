@@ -21,8 +21,7 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen bg-cream">
-      <aside className="w-64 shrink-0 h-screen sticky top-0 flex flex-col text-white bg-gradient-to-b from-brand-900 to-brand-700">
-        <div className="p-5">
+      <aside className="print:hidden w-64 shrink-0 h-screen sticky top-0 flex flex-col text-white bg-gradient-to-b from-brand-900 to-brand-700">          <div className="p-5">
           <Snowflake size={26} />
           <p className="font-urdu text-xl mt-2 leading-loose">ذخیرۂ کسان</p>
           <p className="font-bold">Zakhira-e-Kisaan</p>

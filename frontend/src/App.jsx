@@ -4,6 +4,8 @@ import Dashboard from "./pages/Dashboard";
 import Placeholder from "./pages/Placeholder";
 import CrateIntake from "./pages/CrateIntake";
 import TemperatureLog from "./pages/TemperatureLog";
+import Billing from "./pages/Billing";
+import GatePass from "./pages/GatePass";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -22,8 +24,14 @@ export default function App() {
           path="temperature"
           element={<ProtectedRoute roles={["clerk", "owner"]}><TemperatureLog /></ProtectedRoute>}
         />
-        <Route path="gatepass" element={<Placeholder step={4} label="Gate Pass" title="Gate Pass check" urdu="گیٹ پاس کی چیک" />} />
-        <Route path="billing" element={<Placeholder step={5} label="Billing" title="Storage billing" urdu="اسٹوریج بل" />} />
+        <Route
+          path="gatepass"
+          element={<ProtectedRoute roles={["clerk", "owner"]}><GatePass /></ProtectedRoute>}
+        />
+        <Route
+          path="billing"
+          element={<ProtectedRoute roles={["clerk", "owner"]}><Billing /></ProtectedRoute>}
+        />
         <Route path="history" element={<Placeholder step={6} label="History & Reports" title="Lot history and reports" urdu="لاٹ کا ریکارڈ اور رپورٹیں" />} />
       </Route>
 
