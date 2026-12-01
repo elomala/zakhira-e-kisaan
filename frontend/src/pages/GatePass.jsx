@@ -55,10 +55,14 @@ export default function GatePass() {
 
     setBusy(true);
     try {
-      const { data } = await api.post("/gatepass/check", { lot_id: lot.id, crates: n });
-      setResult(data);
-      setPayAmount(String(data.min_payment || ""));
-    } catch (err) {
+     const { data } = await api.post("/gatepass/check", { lot_id: lot.id, crates: n });
+setResult(data);
+setPayAmount(String(data.min_payment || ""));
+if (!data.allowed) {
+  // Trying to issue is what makes the backend record the blocked attempt.
+  // It should refuse with 403, since the check already said blocked.
+  api.post("/gatepass/issue", { lot_id: lot.id, crates: n }).catch(() => {});
+}} catch (err) {
       setMessage({ type: "error", text: errText(err, "Could not check the Gate Pass.") });
     } finally {
       setBusy(false);
