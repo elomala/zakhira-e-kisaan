@@ -2,6 +2,8 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Placeholder from "./pages/Placeholder";
+import CrateIntake from "./pages/CrateIntake";
+import TemperatureLog from "./pages/TemperatureLog";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -12,8 +14,14 @@ export default function App() {
 
       <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
         <Route index element={<Dashboard />} />
-        <Route path="intake" element={<Placeholder step={2} label="Crate Intake" title="Crate intake" urdu="مال کی آمد" />} />
-        <Route path="temperature" element={<Placeholder step={3} label="Temperature Log" title="Temperature log" urdu="درجہ حرارت کا ریکارڈ" />} />
+        <Route
+          path="intake"
+          element={<ProtectedRoute roles={["clerk", "owner"]}><CrateIntake /></ProtectedRoute>}
+        />
+        <Route
+          path="temperature"
+          element={<ProtectedRoute roles={["clerk", "owner"]}><TemperatureLog /></ProtectedRoute>}
+        />
         <Route path="gatepass" element={<Placeholder step={4} label="Gate Pass" title="Gate Pass check" urdu="گیٹ پاس کی چیک" />} />
         <Route path="billing" element={<Placeholder step={5} label="Billing" title="Storage billing" urdu="اسٹوریج بل" />} />
         <Route path="history" element={<Placeholder step={6} label="History & Reports" title="Lot history and reports" urdu="لاٹ کا ریکارڈ اور رپورٹیں" />} />

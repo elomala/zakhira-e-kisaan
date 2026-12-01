@@ -37,7 +37,7 @@ export default function Dashboard() {
         {error && <p className="text-red-600 text-sm">{error}</p>}
         <div className="grid gap-4 sm:grid-cols-2">
           {chambers.map((c) => {
-            const capacity = c.capacity ?? c.total_crates;
+            const capacity = c.capacity_crates;
             const used = capacity ? capacity - c.free_crates : null;
             return (
               <div key={c.id} className="rounded-xl bg-cream p-4">
