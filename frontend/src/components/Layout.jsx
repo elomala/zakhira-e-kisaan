@@ -5,12 +5,15 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
+const STAFF = ["clerk", "owner"];
+
+// roles: who sees the link. No roles = everyone.
 const nav = [
   { to: "/", label: "Dashboard", urdu: "ڈیش بورڈ", icon: LayoutDashboard, end: true },
-  { to: "/intake", label: "Crate Intake", urdu: "مال کی آمد", icon: Package },
-  { to: "/temperature", label: "Temperature Log", urdu: "درجہ حرارت", icon: Thermometer },
-  { to: "/gatepass", label: "Gate Pass", urdu: "گیٹ پاس", icon: ShieldCheck },
-  { to: "/billing", label: "Billing", urdu: "بل", icon: Receipt },
+  { to: "/intake", label: "Crate Intake", urdu: "مال کی آمد", icon: Package, roles: STAFF },
+  { to: "/temperature", label: "Temperature Log", urdu: "درجہ حرارت", icon: Thermometer, roles: STAFF },
+  { to: "/gatepass", label: "Gate Pass", urdu: "گیٹ پاس", icon: ShieldCheck, roles: STAFF },
+  { to: "/billing", label: "Billing", urdu: "بل", icon: Receipt, roles: STAFF },
   { to: "/history", label: "History & Reports", urdu: "ریکارڈ اور رپورٹیں", icon: FileText },
 ];
 
@@ -18,10 +21,12 @@ const roleLabel = { clerk: "Clerk desk", owner: "Owner", trader: "Trader" };
 
 export default function Layout() {
   const { user, logout } = useAuth();
+  const links = nav.filter((item) => !item.roles || item.roles.includes(user.role));
 
   return (
     <div className="flex min-h-screen bg-cream">
-      <aside className="print:hidden w-64 shrink-0 h-screen sticky top-0 flex flex-col text-white bg-gradient-to-b from-brand-900 to-brand-700">          <div className="p-5">
+      <aside className="print:hidden w-64 shrink-0 h-screen sticky top-0 flex flex-col text-white bg-gradient-to-b from-brand-900 to-brand-700">
+        <div className="p-5">
           <Snowflake size={26} />
           <p className="font-urdu text-xl mt-2 leading-loose">ذخیرۂ کسان</p>
           <p className="font-bold">Zakhira-e-Kisaan</p>
@@ -30,7 +35,7 @@ export default function Layout() {
         </div>
 
         <nav className="flex-1 px-3 space-y-1">
-          {nav.map(({ to, label, urdu, icon: Icon, end }) => (
+          {links.map(({ to, label, urdu, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
