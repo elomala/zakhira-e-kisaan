@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Ban, CheckCircle2, ShieldCheck } from "lucide-react";
 import api from "../api/client";
 import { useAuth } from "../context/AuthContext";
@@ -21,6 +21,7 @@ export default function GatePass() {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
+  const payLock = useRef(false); // stops a double click from sending twice
 
   const loadLots = () => api.get("/lots").then((r) => setLots(r.data));
 
@@ -49,20 +50,22 @@ export default function GatePass() {
   async function check() {
     setMessage(null);
     if (!lot) return setMessage({ type: "error", text: "Choose a trader and a lot." });
-    if (!n || n < 1) return setMessage({ type: "error", text: "Enter how many crates to take out." });
+    if (!Number.isInteger(n) || n < 1)
+      return setMessage({ type: "error", text: "Enter how many crates to take out (a whole number, at least 1)." });
     if (n > lot.crates_remaining)
       return setMessage({ type: "error", text: `This lot only has ${lot.crates_remaining} crates left.` });
 
     setBusy(true);
     try {
-     const { data } = await api.post("/gatepass/check", { lot_id: lot.id, crates: n });
-setResult(data);
-setPayAmount(String(data.min_payment || ""));
-if (!data.allowed) {
-  // Trying to issue is what makes the backend record the blocked attempt.
-  // It should refuse with 403, since the check already said blocked.
-  api.post("/gatepass/issue", { lot_id: lot.id, crates: n }).catch(() => {});
-}} catch (err) {
+      const { data } = await api.post("/gatepass/check", { lot_id: lot.id, crates: n });
+      setResult(data);
+      setPayAmount(String(data.min_payment || ""));
+      if (!data.allowed) {
+        // Trying to issue is what makes the backend record the blocked attempt.
+        // It should refuse with 403, since the check already said blocked.
+        api.post("/gatepass/issue", { lot_id: lot.id, crates: n }).catch(() => {});
+      }
+    } catch (err) {
       setMessage({ type: "error", text: errText(err, "Could not check the Gate Pass.") });
     } finally {
       setBusy(false);
@@ -70,8 +73,14 @@ if (!data.allowed) {
   }
 
   async function recordPayment() {
-    const amount = Number(payAmount);
-    if (!amount || amount <= 0) return setMessage({ type: "error", text: "Enter a payment amount." });
+    if (payLock.current) return;
+    const amount = Math.round(Number(payAmount) * 100) / 100;
+    if (!Number.isFinite(amount) || amount <= 0)
+      return setMessage({ type: "error", text: "Enter a payment amount greater than 0." });
+    if (amount > result.unpaid_bill)
+      return setMessage({ type: "error", text: `Payment cannot be more than the unpaid bill (${rs(result.unpaid_bill)}).` });
+
+    payLock.current = true;
     setBusy(true);
     setMessage(null);
     try {
@@ -83,11 +92,14 @@ if (!data.allowed) {
     } catch (err) {
       setMessage({ type: "error", text: errText(err, "Could not record the payment.") });
     } finally {
+      payLock.current = false;
       setBusy(false);
     }
   }
 
   async function issue(withOverride) {
+    if (payLock.current) return;
+    payLock.current = true;
     setBusy(true);
     setMessage(null);
     try {
@@ -102,6 +114,7 @@ if (!data.allowed) {
     } catch (err) {
       setMessage({ type: "error", text: errText(err, "Could not issue the Gate Pass.") });
     } finally {
+      payLock.current = false;
       setBusy(false);
     }
   }
@@ -167,11 +180,10 @@ if (!data.allowed) {
         <div>
           <label className="text-xs text-gray-500">Crates to take out</label>
           <input
-            type="number"
-            min="1"
+            inputMode="numeric"
             className={input}
             value={crates}
-            onChange={(e) => { setCrates(e.target.value); resetResult(); }}
+            onChange={(e) => { setCrates(e.target.value.replace(/\D/g, "")); resetResult(); }}
           />
         </div>
         <div className="sm:col-span-3">
@@ -250,11 +262,10 @@ if (!data.allowed) {
               <div>
                 <label className="text-xs text-gray-500">Payment amount (Rs)</label>
                 <input
-                  type="number"
-                  min="1"
+                  inputMode="decimal"
                   className="block w-36 mt-1 bg-white border border-gray-200 rounded-lg px-3 py-2"
                   value={payAmount}
-                  onChange={(e) => setPayAmount(e.target.value)}
+                  onChange={(e) => setPayAmount(e.target.value.replace(/[^\d.]/g, ""))}
                 />
               </div>
               <select
@@ -271,7 +282,7 @@ if (!data.allowed) {
                 disabled={busy}
                 className="bg-brand-700 text-white font-semibold px-5 py-2 rounded-xl hover:bg-brand-800 disabled:opacity-50"
               >
-                Record payment
+                {busy ? "Recording..." : "Record payment"}
               </button>
               <button
                 onClick={resetResult}

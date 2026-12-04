@@ -1,4 +1,4 @@
-// Billing rates. 
+// Billing rates and calculation. Source: Faiza's Billing screen design.
 // Change numbers here and the Billing page updates automatically.
 export const RATES = {
   Potato: {
@@ -26,11 +26,30 @@ export const RATES = {
 };
 
 const DAY = 24 * 60 * 60 * 1000;
+const round2 = (n) => Math.round(n * 100) / 100;
 
-export function calculateBill({ cropName, crates, intakeAt, seasonEnd, pickupDate }) {
+// Today as YYYY-MM-DD in the user's local time
+export const todayStr = () => new Date().toLocaleDateString("en-CA");
+
+// Returns an error message, or null when the input is valid.
+export function validateBillInput({ cropName, crates, maxCrates, intakeAt, pickupDate }) {
+  if (!RATES[cropName]) return `No billing rate is set for ${cropName || "this crop"}.`;
+  if (!Number.isInteger(crates)) return "Crates must be a whole number.";
+  if (crates < 1) return "Crates to bill must be at least 1.";
+  if (crates > maxCrates) return `Only ${maxCrates} crates can be billed for this lot.`;
+  if (!pickupDate) return "Choose a pickup date.";
+  if (pickupDate > todayStr()) return "Pickup date cannot be in the future.";
+  if (intakeAt && pickupDate < intakeAt.slice(0, 10)) return "Pickup date cannot be before the intake date.";
+  return null;
+}
+
+// Callers validate first. This throws if invalid input slips through.
+export function calculateBill(input) {
+  const err = validateBillInput(input);
+  if (err) throw new Error(err);
+
+  const { cropName, crates, intakeAt, seasonEnd, pickupDate } = input;
   const rate = RATES[cropName];
-  if (!rate || !crates || crates < 1 || !pickupDate) return null;
-
   const pickup = new Date(pickupDate);
   const end = seasonEnd ? new Date(seasonEnd) : null;
   const lines = [];
@@ -39,9 +58,10 @@ export function calculateBill({ cropName, crates, intakeAt, seasonEnd, pickupDat
     lines.push({
       label: `${crates} crates × Rs ${rate.perCrate} seasonal rate`,
       amount: crates * rate.perCrate,
+      crates,
     });
   } else {
-    // Apples: bill for each month stored (rounded up), up to the season end
+    // Apples: bill each month stored (rounded up), up to the season end
     const storedUntil = end && pickup > end ? end : pickup;
     const days = Math.max(1, Math.ceil((storedUntil - new Date(intakeAt)) / DAY));
     const months = Math.max(1, Math.ceil(days / 30));
@@ -51,6 +71,7 @@ export function calculateBill({ cropName, crates, intakeAt, seasonEnd, pickupDat
         lines.push({
           label: `${crates} crates × ${inSlab} month(s) × Rs ${s.rate}`,
           amount: crates * inSlab * s.rate,
+          crates,
         });
       }
     });
@@ -62,9 +83,12 @@ export function calculateBill({ cropName, crates, intakeAt, seasonEnd, pickupDat
     lines.push({
       label: `Late pickup: ${lateDays} days × ${crates} crates × Rs ${rate.late}`,
       amount: lateDays * crates * rate.late,
+      crates,
       late: true,
     });
   }
 
-  return { lines, total: lines.reduce((sum, l) => sum + l.amount, 0) };
+  const total = round2(lines.reduce((sum, l) => sum + l.amount, 0));
+  if (!(total > 0)) throw new Error("Bill total must be greater than zero.");
+  return { lines, total };
 }
