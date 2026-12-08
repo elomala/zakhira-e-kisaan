@@ -18,7 +18,25 @@ app.use('/api', require('./routes/reports'));
 
 app.use((err, req, res, next) => {
     console.error(err);
-    res.status(500).json({ error: 'Server error' });
+
+    // Foreign-key errors
+    if (err.code === 'SQLITE_CONSTRAINT_FOREIGNKEY') {
+        return res.status(400).json({
+            error: 'Invalid reference: the requested trader, lot, crop or chamber does not exist'
+        });
+    }
+
+    // Unique constraint errors
+    if (err.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+        return res.status(409).json({
+            error: 'This record already exists'
+        });
+    }
+
+    res.status(500).json({
+        error: 'Internal server error'
+    });
+
 });
 
 module.exports = app;

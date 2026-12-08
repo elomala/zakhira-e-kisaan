@@ -51,8 +51,38 @@ router.get('/chambers/compatible', requireAuth, (req, res) => {
 });
 
 router.post('/lots', requireAuth, requireRole('clerk', 'owner'), (req, res) => {
-    const { trader_id, crop_id, chamber_id, crates, declared_value, season_end_date } = req.body;
-    if (!trader_id || !crop_id || !chamber_id) return res.status(400).json({ error: 'Trader, crop and chamber are required' });
+    const {
+        trader_id,
+        crop_id,
+        chamber_id,
+        crates,
+        declared_value,
+        season_end_date
+    } = req.body;
+
+    const traderId = Number(trader_id);
+
+    if (!Number.isSafeInteger(traderId) || traderId <= 0) {
+        return res.status(400).json({
+            error: 'A valid trader_id is required'
+        });
+    }
+
+    const trader = db.prepare(
+        'SELECT id FROM traders WHERE id = ?'
+    ).get(traderId);
+
+    if (!trader) {
+        return res.status(404).json({
+            error: 'Trader not found'
+        });
+    }
+
+    if (!crop_id || !chamber_id) {
+        return res.status(400).json({
+            error: 'Crop and chamber are required'
+        });
+    }
     if (!Number.isInteger(crates) || crates <= 0) return res.status(400).json({ error: 'Crates must be a whole number above 0' });
     if (!(declared_value > 0)) return res.status(400).json({ error: 'Declared value must be above 0' });
 
@@ -65,9 +95,9 @@ router.post('/lots', requireAuth, requireRole('clerk', 'owner'), (req, res) => {
     const now = new Date().toISOString();
     const info = db.prepare(
         'INSERT INTO lots (trader_id, crop_id, chamber_id, crates_in, crates_remaining, declared_value, intake_at, season_end_date) VALUES (?,?,?,?,?,?,?,?)'
-    ).run(trader_id, crop_id, chamber_id, crates, crates, declared_value, now, season_end_date || null);
+    ).run(traderId, crop_id, chamber_id, crates, crates, declared_value, now, season_end_date || null);
     const lotId = info.lastInsertRowid;
-    recordEvent(lotId, 'LOT_INTAKE', { trader_id, crop_id, chamber_id, crates, declared_value }, req.user.id);
+    recordEvent(lotId, 'LOT_INTAKE', {trader_id: traderId, crop_id, chamber_id, crates, declared_value}, req.user.id);
     res.status(201).json({ id: lotId });
 });
 
