@@ -1,25 +1,10 @@
 # 🌾 Zakhira-e-Kisaan
 
 **A cold-storage management system for fruit and vegetable stores.**
-It controls chamber space, watches temperature exposure, blocks Gate Passes when a trader owes more than their stock is worth, and keeps a permanent, tamper-evident history of everything that happens to a lot.
+
+It manages chamber capacity, crate intake, temperature exposure, billing, payments, Gate Passes, and a permanent history of lot activity.
 
 Software Construction Project-Based Learning · BESE-30ABC · Fall 2026
-
----
-
-## Contents
-
-1. [Features](#1-features)
-2. [Tech stack](#2-tech-stack)
-3. [Quick start](#3-quick-start)
-4. [Sample logins and data](#4-sample-logins-and-data)
-5. [Using the app](#5-using-the-app)
-6. [Project structure](#6-project-structure)
-7. [Testing](#7-testing)
-8. [Documentation](#8-documentation)
-9. [Troubleshooting](#9-troubleshooting)
-10. [Known limitations](#10-known-limitations)
-11. [Team](#11-team)
 
 ---
 
@@ -27,13 +12,13 @@ Software Construction Project-Based Learning · BESE-30ABC · Fall 2026
 
 | | Feature | What it does |
 |---|---|---|
-| **F1** | Crate intake and chamber allocation | Records a trader's crates and places them only in a chamber that accepts the crop and has enough free space. Rejects invalid allocations. |
-| **F2** | Temperature logging and exposure alerts | Accepts manual readings and CSV uploads, adds up the hours a lot spends outside its safe range, and raises **NORMAL / WARNING (50%) / CRITICAL (100%)** alerts. Bad CSV rows are rejected with reasons. |
-| **F3** | Payments, withdrawals and Gate Pass | Compares the trader's unpaid bill (U) with the value of the stock left (V). **If U > V the Gate Pass is blocked** and the minimum payment is shown. Only the owner can override, with a written reason. |
-| **F4** | Storage billing engine | Calculates flat or slab storage charges and late-pickup penalties, with a clear charge breakdown. |
-| **F5** | Permanent lot history and reports | Every event is saved and can never be edited or deleted. Each event is hash-chained to the previous one so tampering is detectable. Spoilage and settlement reports, with PDF and CSV export. |
+| **F1** | Crate intake and chamber allocation | Records a trader's crates and assigns them to a compatible chamber with enough free capacity. |
+| **F2** | Temperature logging and exposure alerts | Supports manual readings and CSV uploads, tracks time outside crop-safe ranges, and raises NORMAL, WARNING (50%), or CRITICAL (100%) alerts. |
+| **F3** | Payments, withdrawals and Gate Pass | Compares a trader's unpaid bill (U) with the value of stock remaining after a withdrawal (V). A pass is blocked when U > V. Only the owner can override a block, with a reason. |
+| **F4** | Storage billing engine | Calculates storage charges and late-pickup penalties using crop-specific flat or slab rates. The backend calculates the final bill; the frontend shows a preview. |
+| **F5** | History and reports | Keeps an append-only, hash-chained event history and provides spoilage and settlement reports with PDF and CSV export. |
 
-**Roles:** `clerk` (daily operations), `owner` (everything, plus overrides and integrity checks), `trader` (can view only their own lots, balance and reports).
+**Roles:** `clerk` handles daily operations; `owner` has full access, including Gate Pass overrides and history-integrity checks; `trader` can view their own lots, balances, and reports.
 
 ---
 
@@ -42,15 +27,16 @@ Software Construction Project-Based Learning · BESE-30ABC · Fall 2026
 | Layer | Technology |
 |---|---|
 | Frontend | React 19, Vite, React Router, Tailwind CSS, Axios |
-| Backend | Node.js (LTS 20 or 22), Express 5, JWT login |
+| Backend | Node.js, Express 5, JWT authentication |
 | Database | SQLite (`better-sqlite3`) |
-| Testing | Jest and Supertest (API), Node test runner (billing rules) |
+
+Use **Node.js 20.19+ or 22.12+** to support the current Vite version.
 
 ---
 
 ## 3. Quick start
 
-You need **Node.js 20 or 22** and **Git**.
+You need **Node.js** and **Git**.
 
 ### Step 1: Get the code
 
@@ -59,54 +45,70 @@ git clone https://github.com/elomala/zakhira-e-kisaan.git
 cd zakhira-e-kisaan
 ```
 
-### Step 2: Start the backend
+### Step 2: Set up and start the backend
 
 ```bash
 cd backend
 npm install
-cp .env.example .env          # Windows: copy .env.example .env
-npm run seed                  # creates the database with sample data
-npm start                     # or: npm run dev (auto-restart)
 ```
 
-Check it works: open <http://localhost:5000/api/health>. You should see `{ "ok": true }`.
+Create `backend/.env` using `.env.example` as a guide. At minimum, set a `JWT_SECRET`:
 
-Settings in `backend/.env`:
+```env
+PORT=5000
+JWT_SECRET=your_long_random_secret
+```
 
-| Variable | Required | Meaning |
-|---|---|---|
-| `JWT_SECRET` | **Yes** | Any long random text, used to sign login tokens |
-| `PORT` | No (5000) | Port the backend listens on |
-| `DB_FILE` | No | Database file path (default `backend/zakhira.db`) |
+For a fresh development database, run:
 
-### Step 3: Start the frontend
+```bash
+npm run seed
+```
 
-Open a **second terminal**:
+Then start the API:
+
+```bash
+npm start
+```
+
+For development with automatic restarts, use `npm run dev`.
+
+Check the backend at <http://localhost:5000/api/health>. A working server returns:
+
+```json
+{ "ok": true }
+```
+
+### Step 3: Set up and start the frontend
+
+Open a **second terminal** from the project root:
 
 ```bash
 cd frontend
 npm install
 ```
 
-Create a file named `.env` inside `frontend/` containing:
+Create `frontend/.env`:
 
-```
+```env
 VITE_API_URL=http://localhost:5000/api
 ```
 
-Then run:
+Start Vite:
 
 ```bash
 npm run dev
 ```
 
-Open the address Vite prints (usually <http://localhost:5173>) and log in with one of the accounts below.
+Open the local address shown in the terminal (usually <http://localhost:5173>).
 
-> ⚠️ `npm run seed` **deletes the old database** and rebuilds it. Use it any time you want a clean start.
+> **Warning:** `npm run seed` deletes the existing database and recreates it with sample data. Do not run it when you need to keep your current data.
 
 ---
 
 ## 4. Sample logins and data
+
+The seed script creates these demonstration accounts:
 
 | Username | Password | Role |
 |---|---|---|
@@ -114,124 +116,138 @@ Open the address Vite prints (usually <http://localhost:5173>) and log in with o
 | `owner1` | `owner123` | Owner |
 | `trader1` | `trader123` | Trader (Ali Traders) |
 
-| Crop | Safe range | Tolerance |
-|---|---|---|
-| Potato | 4 to 8 °C | 48 hours |
-| Apple | 0 to 4 °C | 36 hours |
-| Kinnow | 4 to 8 °C | 24 hours |
+### Sample crops
 
-| Chamber | Capacity | Accepts |
-|---|---|---|
+| Crop | Safe temperature range | Exposure tolerance |
+|---|---|---:|
+| Potato | 4–8 °C | 48 hours |
+| Apple | 0–4 °C | 36 hours |
+| Kinnow | 4–8 °C | 24 hours |
+
+### Sample chambers
+
+| Chamber | Capacity | Accepted crops |
+|---|---:|---|
 | Chamber A | 500 crates | Potato, Kinnow |
 | Chamber B | 300 crates | Apple |
 | Chamber C | 400 crates | Potato, Apple, Kinnow |
 
-**Sample lot:** Ali Traders, 100 crates of Potato in Chamber A, value Rs 100,000, with a Rs 60,000 unpaid bill. This lets you demonstrate a blocked Gate Pass straight away.
+The seed data also creates two traders and a sample lot for Ali Traders: 100 crates of Potato in Chamber A, declared value Rs 100,000, with an unpaid sample bill of Rs 60,000. This allows you to demonstrate the Gate Pass restriction.
 
-**Billing rates:** Potato flat Rs 600 per crate · Kinnow flat Rs 450 per crate · Apple monthly slabs per crate (months 1 to 3 Rs 45, month 4 onward Rs 60). Late pickup per crate per day: Potato Rs 5, Apple Rs 6, Kinnow Rs 4.
+### Billing rates
+
+| Crop | Storage charge | Late-pickup penalty |
+|---|---|---:|
+| Potato | Rs 600 per crate per season | Rs 5 per crate/day |
+| Apple | Rs 45 per crate/month for months 1–3; Rs 60 from month 4 onward | Rs 6 per crate/day |
+| Kinnow | Rs 450 per crate per season | Rs 4 per crate/day |
+
+Apple storage is charged up to the season end date when pickup occurs after the season. Late penalties apply for days after the season end date.
 
 ---
 
 ## 5. Using the app
 
-| Screen | Who | What to do |
+| Screen | Access | Purpose |
 |---|---|---|
 | **Login** | Everyone | Sign in with a username and password. |
-| **Dashboard** | Everyone | Overview of lots, chambers and alerts. |
-| **Crate Intake** | Clerk, owner | Choose trader, crop, crates and declared value, then pick a compatible chamber. |
-| **Temperature Log** | Clerk, owner | Enter a reading by hand or upload a CSV (`chamber_id,recorded_at,temperature`, oldest row first). |
-| **Billing** | Clerk, owner | Choose a lot, crates and pickup date, review the charge breakdown, and save the bill. |
-| **Gate Pass** | Clerk, owner | Check or issue a withdrawal. If blocked, record a payment for the minimum amount shown, or ask the owner to override. |
-| **History and reports** | Everyone (traders see own only) | View the lot history, spoilage and settlement reports, and export PDF or CSV. |
+| **Dashboard** | Everyone | View storage, chamber information, balances, and alerts. |
+| **Crate Intake** | Clerk, owner | Register a trader's crates and allocate a compatible chamber. |
+| **Temperature Log** | Clerk, owner | Enter readings manually or upload a CSV file. |
+| **Billing** | Clerk, owner | Select a lot and crate quantity, choose a pickup date, preview the charges, and save the bill. |
+| **Gate Pass** | Clerk, owner | Check and issue withdrawals, record payments, or request an owner override. |
+| **History and Reports** | Everyone; traders see their own data | Review lot events, spoilage and settlement reports, and export reports as PDF or CSV. |
 
-**Quick demo (2 minutes):**
-1. Log in as `clerk1`, open **Gate Pass**, and try to release 50 crates of lot 1. It is **blocked** and asks for a minimum payment of **Rs 10,000**.
-2. Record a Rs 10,000 payment and try again. The pass is **issued**.
-3. Open **History** to see every step recorded in order.
+### Quick Gate Pass demonstration
+
+1. Log in as `clerk1` and open **Gate Pass**.
+2. Try to release 50 crates from sample lot 1. The request is blocked because the unpaid bill (Rs 60,000) is greater than the remaining stock value (Rs 50,000).
+3. The system shows a minimum payment of **Rs 10,000**.
+4. Record the payment and check the Gate Pass again. The withdrawal can now proceed.
+5. Open **History** to review the recorded events.
 
 ---
 
 ## 6. Project structure
 
-```
+```text
 zakhira-e-kisaan/
-├── README.md              this file
-├── TESTING.md             QA and testing guide
+├── README.md
 ├── backend/
-│   ├── README.md          full API reference and feature rules
-│   ├── API.md             endpoint table
 │   ├── .env.example
-│   ├── src/
-│   │   ├── server.js, app.js, db.js, schema.sql, seed.js
-│   │   ├── middleware/    login and role checks
-│   │   ├── services/      events, exposure (F2), gate pass (F3)
-│   │   └── routes/        auth, lots, readings, billing, gatepass, reports
-│   └── tests/             automated API tests and CSV samples
+│   ├── API.md
+│   ├── README.md
+│   └── src/
+│       ├── app.js, server.js, db.js, schema.sql, seed.js
+│       ├── middleware/       authentication and role checks
+│       ├── services/         billing, exposure, Gate Pass and event history
+│       └── routes/           auth, lots, readings, billing, Gate Pass and reports
 └── frontend/
-    ├── src/
-    │   ├── pages/         Login, Dashboard, CrateIntake, TemperatureLog,
-    │   │                  Billing, GatePass, History
-    │   ├── components/    Layout, ProtectedRoute, PageHeader
-    │   ├── config/rates.js   billing rates and calculation (F4)
-    │   ├── context/       login state
-    │   └── api/client.js  Axios setup
-    └── tests/             billing unit tests
+    └── src/
+        ├── pages/            Login, Dashboard, Crate Intake, Temperature Log,
+        │                     Billing, Gate Pass and History
+        ├── components/
+        ├── config/           frontend billing preview rates
+        ├── context/          authentication state
+        └── api/              Axios client configuration
 ```
 
 ---
 
-## 7. Testing
+## 7. Testing and quality checks
+
+The current package scripts provide frontend build and lint checks; automated test scripts are not defined in the current `package.json` files.
 
 ```bash
-# Backend API tests (246 tests)
-cd backend && npm test
+# Frontend production build
+cd frontend
+npm run build
 
-# Known-defect tests (failures here are real bugs)
-cd backend && npm run test:defects
-
-# Billing rules (24 tests)
-cd frontend && npm test
+# Frontend lint check
+npm run lint
 ```
 
-The full test plan, manual checklist, sample CSV files and defect list are in **[TESTING.md](TESTING.md)**.
+For API and workflow checks, use **Thunder Client** or **Postman** with the endpoints listed in [`backend/API.md`](backend/API.md). Test at least:
+
+- Login and role-based access.
+- Valid and invalid crate intake, including chamber compatibility and capacity.
+- Manual temperature readings and CSV uploads.
+- Bill calculation, partial payments, and overpayment rejection.
+- Gate Pass blocking, payment and owner override.
+- Lot history, reports, and owner-only event verification.
 
 ---
 
-## 8. Documentation
+## 8. Further documentation
 
 | Document | Contents |
 |---|---|
-| [`backend/README.md`](backend/README.md) | Run guide, roles, feature rules, every API request and response, event format, test cases |
-| [`backend/API.md`](backend/API.md) | Short endpoint table |
-| [`TESTING.md`](TESTING.md) | QA guide and manual test checklist |
+| [`backend/README.md`](backend/README.md) | Backend setup, roles, feature behavior, and API details. |
+| [`backend/API.md`](backend/API.md) | API endpoint reference, access roles, request bodies, and responses. |
 
 ---
 
-## 9. Troubleshooting
+## 9. Troubleshooting and known limitations
 
-| Problem | Fix |
+| Problem | What to check |
 |---|---|
-| `npm install` fails on `better-sqlite3` | Use Node.js 20 or 22, delete `node_modules` and `package-lock.json`, reinstall. |
-| Every request fails or says `401` | Log in again. The token may have expired (8 hours). |
-| `secretOrPrivateKey must have a value` | `backend/.env` is missing or `JWT_SECRET` is empty. |
-| Frontend shows network errors or calls `undefined/...` | Create `frontend/.env` with `VITE_API_URL=http://localhost:5000/api` and restart `npm run dev`. |
-| Port 5000 already in use | Set `PORT=5001` in `backend/.env` and update `VITE_API_URL` to match. |
-| Data looks messy after testing | Stop the backend, run `npm run seed`, start it again. |
-| CSV rows rejected | The header must be exactly `chamber_id,recorded_at,temperature` and rows must be oldest first. |
+| `npm install` fails on `better-sqlite3` | Use a supported Node.js version (20.19+ or 22.12+), then retry installation. |
+| Frontend shows network errors | Make sure the backend is running and `VITE_API_URL` is set correctly in `frontend/.env`. Restart Vite after changing the file. |
+| `401` responses | Log in again; the token may be missing or expired. |
+| `secretOrPrivateKey must have a value` | Check that `backend/.env` exists and `JWT_SECRET` is set. |
+| Port 5000 is already in use | Change `PORT` in `backend/.env` and update `VITE_API_URL` to use the same port. |
+| Sample data needs to be restored | Stop the backend and run `npm run seed`. This deletes the existing database. |
+
+**Current limitations**
+
+- Temperature exposure is estimated from the time between readings (capped at 24 hours); the system does not use continuous sensor data.
+- The Gate Pass unpaid balance is calculated at trader level, not separately for each lot.
+- User accounts are currently provided by the seed script; the app does not include a user-registration screen.
+- Billing rates are maintained in the backend billing service and mirrored in the frontend for previews. Keep both rate configurations synchronized when rates change; the backend calculation is authoritative.
 
 ---
 
-## 10. Known limitations
-
-- The unpaid bill (U) is calculated per trader, not per lot.
-- Billing is calculated in the frontend. The backend stores the bill but does not recalculate it.
-- A non-existent `trader_id` in lot, bill or payment requests returns a generic server error instead of a clear message.
-- Exposure uses the time between readings (capped at 24 hours), not continuous sensor data.
-- Users exist only through the seed script. Passwords and crop ranges are sample values for demonstration.
-
----
-
-## 11. Team
+## 10. Team
 
 | Member | Role |
 |---|---|
@@ -240,3 +256,5 @@ The full test plan, manual checklist, sample CSV files and defect list are in **
 | Amna Siddiqui | Frontend Developer |
 | Faiza Ilyas | UI/UX Designer |
 | Faique Mustafa | Tester / QA Lead |
+
+---
