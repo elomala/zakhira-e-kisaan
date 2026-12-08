@@ -1,7 +1,7 @@
 import { NavLink, Outlet } from "react-router-dom";
 import {
   LayoutDashboard, Package, Thermometer, ShieldCheck,
-  Receipt, FileText, Snowflake, LogOut,
+  Receipt, FileText, LogOut,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
@@ -26,8 +26,14 @@ export default function Layout() {
   return (
     <div className="flex min-h-screen bg-cream">
       <aside className="print:hidden w-64 shrink-0 h-screen sticky top-0 flex flex-col text-white bg-gradient-to-b from-brand-900 to-brand-700">
-        <div className="p-5">
-          <Snowflake size={26} />
+        <div className="p-5 flex flex-col items-center text-center">
+          <div className="w-24 h-24 rounded-full overflow-hidden bg-white shadow-md flex items-center justify-center">
+            <img
+              src="/logo.jpg"
+              alt="Zakhira-e-Kisaan Logo"
+              className="w-full h-full object-cover scale-[1.32]"
+            />
+          </div>
           <p className="font-urdu text-xl mt-2 leading-loose">ذخیرۂ کسان</p>
           <p className="font-bold">Zakhira-e-Kisaan</p>
           <p className="text-[11px] text-white/70 mt-1">Thanda Maal, Saaf Hisaab</p>

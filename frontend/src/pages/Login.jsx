@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Snowflake } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export default function Login() {
@@ -29,7 +28,13 @@ export default function Login() {
     <div className="min-h-screen grid place-items-center bg-gradient-to-br from-brand-900 to-brand-700 p-4">
       <form onSubmit={handleSubmit} className="bg-cream rounded-3xl shadow-xl w-full max-w-sm p-8 space-y-4">
         <div className="text-center">
-          <Snowflake className="mx-auto text-brand-700" size={32} />
+          <div className="w-36 h-36 mx-auto rounded-full overflow-hidden bg-white shadow-md flex items-center justify-center">
+            <img
+              src="/logo.jpg"
+              alt="Zakhira-e-Kisaan Logo"
+              className="w-full h-full object-cover scale-[1.32]"
+            />
+          </div>
           <p className="font-urdu text-2xl text-brand-900 mt-2 leading-loose">ذخیرۂ کسان</p>
           <h1 className="font-bold text-lg">Zakhira-e-Kisaan</h1>
           <p className="text-xs text-gray-500">Thanda Maal, Saaf Hisaab</p>
