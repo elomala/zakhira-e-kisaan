@@ -145,29 +145,53 @@ export default function Billing() {
     return error ? { error } : { bill: calculateBill(billInput) };
   }, [row, crates, pickupDate]);
 
-  async function saveBill() {
-    if (lock.current || !row || !draft?.bill) return;
-    lock.current = true;
-    setBusy(true);
-    setMessage(null);
-    try {
-      const { bill } = draft;
-      await api.post("/bills", {
-        trader_id: row.lot.trader_id,
-        lot_id: row.lot.id,
-        amount: bill.total,
-        breakdown: bill.lines,
-      });
-      await loadAll(traderId);
-      setPayAmount(String(bill.total));
-      setMessage(ok("Bill saved. Record the payment below."));
-    } catch (err) {
-      setMessage(bad(errText(err, "Could not save the bill.")));
-    } finally {
-      lock.current = false;
-      setBusy(false);
+
+    async function saveBill() {
+        if (lock.current || !row || !draft?.bill) return;
+        lock.current = true;
+        setBusy(true);
+        setMessage(null);
+        try {
+            const { bill } = draft;
+            // Send calculation inputs, NOT the calculated amount.
+            const { data: savedBill } = await api.post("/bills", {
+                trader_id: row.lot.trader_id,
+                lot_id: row.lot.id,
+                crates: Number(crates),
+                pickup_date: pickupDate
+            });
+            // Refresh account using the actual database records.
+            await loadAll(traderId);
+            // Use the backend-calculated amount for payment.
+            const serverAmount = Number(savedBill.amount);
+
+            setPayAmount(String(serverAmount));
+            // Compare frontend preview with backend result.
+            const differs = Math.abs(
+                serverAmount - bill.total
+            ) > 0.01;
+
+            if (differs) {
+                setMessage(ok(
+                    `Bill saved. Backend calculated ${rs(serverAmount)}. ` +
+                    `Frontend preview was ${rs(bill.total)}. ` +
+                    `The backend amount is authoritative.`
+                ));
+            } else {
+                setMessage(ok(
+                    `Bill saved and verified: ${rs(serverAmount)}. ` +
+                    `Record the payment below.`
+                ));
+            }
+        } catch (err) {
+            setMessage(
+                bad(errText(err, "Could not save the bill."))
+            );
+        } finally {
+            lock.current = false;
+            setBusy(false);
+        }
     }
-  }
 
   async function recordPayment() {
     if (lock.current || !row) return;
@@ -238,7 +262,7 @@ export default function Billing() {
       <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
         {/* Rates */}
         <div className="print:hidden">
-          <h2 className="font-bold mb-3">Rates set by the owner</h2>
+          <h2 className="font-bold mb-3">Current billing rates</h2>
           <div className="space-y-3">
             {Object.entries(RATES).map(([name, r]) => (
               <div key={name} className="bg-white rounded-2xl shadow-sm p-4">
