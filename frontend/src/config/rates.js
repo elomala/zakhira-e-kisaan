@@ -1,5 +1,9 @@
-// Billing rates and calculation. Source: Faiza's Billing screen design.
-// Change numbers here and the Billing page updates automatically.
+// Frontend preview rates only.
+// The authoritative rates and final calculations are in:
+// backend/src/services/billing.js
+//
+// Keep these rates synchronized with the backend.
+
 export const RATES = {
   Potato: {
     type: "flat",
@@ -15,7 +19,7 @@ export const RATES = {
       { from: 4, to: Infinity, rate: 60 },
     ],
     late: 6,
-    text: "Monthly slabs per crate: months 1-3 Rs 45, months 4-6 Rs 60",
+    text: "Monthly slabs per crate: months 1-3 Rs 45, months 4 onwards Rs 60",
   },
   Kinnow: {
     type: "flat",

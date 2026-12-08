@@ -41,9 +41,9 @@
 ## F3: Billing, Payments & Gate Pass
 | Method | Endpoint | Roles | Body / Query | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/bills` | `clerk`, `owner` | `{ "trader_id", "lot_id", "amount", "breakdown" }` | Saves bill from F4; logs `BILL` |
-| `POST` | `/payments` | `clerk`, `owner` | `{ "trader_id", "lot_id", "amount", "method" }` | Logs `PAYMENT`; returns updated trader `balance` |
-| `GET` | `/traders/:id/balance` | Any | — | `{ "billed", "paid", "unpaid", "stock_value" }` |
+| `POST` | `/bills` | `clerk`, `owner` | `{"trader_id", "lot_id", "crates", "pickup_date"}` |Backend calculates and saves the bill|
+| `POST` | `/payments` | `clerk`, `owner` | `{ "trader_id", "lot_id", "amount", "method" }` |Records payment; rejects overpayment|
+| `GET` | `/traders/:id/balance` | Any | — | `{ "billed", "paid", "unpaid", "stock_value" }` |Returns billed, paid, unpaid and stock value|
 | `POST` | `/gatepass/check` | `clerk`, `owner` | `{ "lot_id", "crates" }` | Read-only preview: `{ "allowed", "unpaid_bill", "remaining_value", "min_payment" }` |
 | `POST` | `/gatepass/issue` | `clerk`, `owner` | `{ "lot_id", "crates", "override_reason" }` | Blocks (`403`) if `U > V`. `override_reason` (min 5 chars) requires `owner` |
 
